@@ -7,6 +7,10 @@
  * 最初に1回だけ setup を実行し、ウェブアプリとしてデプロイする（手順は README.md）。
  */
 
+// スプレッドシートに紐づけずに単独のスクリプトとして使う場合は、ここにスプレッドシートのIDを入れる。
+// （URL の /d/ と /edit の間の文字列。紐づけて使う場合は空のままでよい）
+var SPREADSHEET_ID = '';
+
 var SHEET_APPS = '申込一覧';
 var SHEET_CONF = '設定';
 var CANCEL = 'キャンセル';
@@ -22,9 +26,13 @@ var FIELDS = [
 ];
 var REQUIRED = ['name', 'lineName', 'avgScore', 'years', 'lossScene', 'focus', 'goal', 'survey', 'publish', 'agree'];
 
+function book_() {
+  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+}
+
 /** 最初に1回だけ実行する。シートと設定欄を作る。 */
 function setup() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = book_();
 
   var apps = ss.getSheetByName(SHEET_APPS) || ss.insertSheet(SHEET_APPS);
   if (apps.getLastRow() === 0) {
@@ -53,7 +61,7 @@ function setup() {
 }
 
 function readConf_() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_CONF);
+  var sheet = book_().getSheetByName(SHEET_CONF);
   var rows = sheet.getRange(2, 1, Math.max(sheet.getLastRow() - 1, 1), 2).getValues();
   var c = {};
   rows.forEach(function (r) { c[String(r[0]).trim()] = r[1]; });
@@ -67,7 +75,7 @@ function readConf_() {
 }
 
 function countApps_() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_APPS);
+  var sheet = book_().getSheetByName(SHEET_APPS);
   var last = sheet.getLastRow();
   if (last < 2) return 0;
   return sheet.getRange(2, 1, last - 1, 2).getValues().filter(function (r) {
@@ -124,7 +132,7 @@ function doPost(e) {
     if (count >= conf.capacity) return json_({ ok: false, reason: 'full' });
 
     var row = [new Date(), '申込'].concat(FIELDS.map(function (k) { return safe_(data[k]); }));
-    SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_APPS).appendRow(row);
+    book_().getSheetByName(SHEET_APPS).appendRow(row);
     remainingAfter = conf.capacity - count - 1;
   } finally {
     lock.releaseLock();
@@ -137,7 +145,7 @@ function doPost(e) {
         conf.notify,
         '【モニター申込】' + data.name + ' 様（残り' + remainingAfter + '枠）',
         HEADERS.slice(2).map(function (h, idx) { return h + '：' + (data[FIELDS[idx]] || ''); }).join('\n') +
-          '\n\n一覧：' + SpreadsheetApp.getActiveSpreadsheet().getUrl()
+          '\n\n一覧：' + book_().getUrl()
       );
     }
   } catch (err) {
