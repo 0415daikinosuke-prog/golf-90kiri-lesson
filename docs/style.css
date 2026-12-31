@@ -233,6 +233,15 @@ h3 { font-size: 17px; line-height: 1.5; }
 .notes li::before { content: ""; position: absolute; left: 0; top: .8em; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
 .notes b { color: var(--ink); }
 
+.law { margin: 0; border-top: 1px solid var(--line); }
+.law > div { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.law dt { font-size: 13px; font-weight: 700; color: var(--green); margin-bottom: 2px; }
+.law dd { margin: 0; font-size: 15px; }
+@media (min-width: 600px) {
+  .law > div { display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
+  .law dt { margin: 0; padding-top: 2px; }
+}
+
 .foot { background: var(--ink); color: rgba(255,255,255,.75); padding: 30px 0 40px; font-size: 13px; text-align: center; }
 
 [hidden] { display: none !important; }
